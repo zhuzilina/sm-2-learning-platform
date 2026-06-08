@@ -1,0 +1,41 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# ── Node ──
+node_modules/
+frontend-app/node_modules/
+
+# ── 前端构建产物 ──
+frontend-app/dist/
+frontend-dist/
+
+# ── 数据库 ──
+*.db
+instance/
+
+# ── IDE ──
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+
+# ── Docker ──
+.dockerignore
+
+# ── 临时文件 ──
+*.log
+tmp/

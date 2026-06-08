@@ -1,0 +1,28 @@
+services:
+  sm2-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sm2-learning-platform
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      # 数据库存储在卷中，路径与容器内 /app/instance 对应
+      - DATABASE_URL=sqlite:////app/instance/study.db
+    volumes:
+      # 持久化 SQLite 数据库文件
+      - study-db:/app/instance
+    restart: unless-stopped
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/api/subjects/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  study-db:
+    name: sm2-study-db
