@@ -22,6 +22,10 @@ frontend-dist/
 *.db
 instance/
 
+# ── 认证 ──
+.password_hash
+.env
+
 # ── IDE ──
 .vscode/
 .idea/
