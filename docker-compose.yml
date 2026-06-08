@@ -14,6 +14,9 @@ services:
     volumes:
       # 持久化 SQLite 数据库文件
       - study-db:/app/instance
+      # 认证文件（密码哈希 + 密钥）
+      - ./.password_hash:/app/.password_hash
+      - ./.env:/app/.env
     restart: unless-stopped
     # 健康检查
     healthcheck:
