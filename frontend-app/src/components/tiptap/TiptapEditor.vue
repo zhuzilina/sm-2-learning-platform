@@ -8,8 +8,8 @@ import tippy from 'tippy.js'
 import 'tippy.js/dist/tippy.css'
 
 import { searchKnowledgePoints } from '@/api/knowledgePoints'
-import { searchSkills } from '@/api/skills'
-import { searchErrorTypes } from '@/api/errorTypes'
+import { searchSkills, createSkill } from '@/api/skills'
+import { searchErrorTypes, createErrorType } from '@/api/errorTypes'
 import { searchBooks } from '@/api/books'
 import MentionList from './MentionList.vue'
 import NumberHighlight from './NumberHighlight'
@@ -156,6 +156,7 @@ function createMentionExtension({
   commandFn,
   useContextBook,
   extraAttrs,
+  createFn,
 }: {
   char: string
   extensionName: string
@@ -164,6 +165,7 @@ function createMentionExtension({
   commandFn?: (props: { editor: any; range: any; props: any }) => void
   useContextBook?: boolean
   extraAttrs?: Record<string, { default: any }>
+  createFn?: (name: string) => Promise<any>
 }) {
   const BaseMention = Mention.extend({
     name: extensionName,
@@ -180,10 +182,14 @@ function createMentionExtension({
       allowSpaces: false,
       items: async ({ query, editor }: { query: string; editor: any }) => {
         try {
-          // 需要基于书籍科目过滤时，查找当前书籍的科目ID
           const subjectId = useContextBook ? findNearestBookSubjectId(editor) : undefined
           const res = await searchFn(query, subjectId ?? undefined)
-          return res.data || []
+          const items = res.data || []
+          // 无精确匹配且可自动创建 → 添加"创建"选项
+          if (query && createFn && !items.some(i => i.name === query)) {
+            items.push({ id: -1, name: query, _isCreate: true })
+          }
+          return items
         } catch {
           return []
         }
@@ -191,15 +197,24 @@ function createMentionExtension({
       render: createMentionRenderer,
       command: commandFn
         ? commandFn
-        : ({ editor, range, props }: { editor: any; range: any; props: any }) => {
+        : async ({ editor, range, props }: { editor: any; range: any; props: any }) => {
+            let targetId = props.id
+            let targetLabel = props.label
+            // id === -1 → 自动创建新实体
+            if (targetId === -1 && createFn) {
+              try {
+                const res = await createFn(targetLabel)
+                targetId = res.data.id
+                targetLabel = res.data.name
+              } catch {
+                return
+              }
+            }
             editor
               .chain()
               .focus()
               .insertContentAt(range, [
-                {
-                  type: extensionName,
-                  attrs: { id: props.id, label: props.label },
-                },
+                { type: extensionName, attrs: { id: targetId, label: targetLabel } },
                 { type: 'text', text: ' ' },
               ])
               .run()
@@ -229,12 +244,14 @@ const editor = useEditor({
       extensionName: 'skillMention',
       className: 'mention-skill',
       searchFn: searchSkills,
+      createFn: async (name: string) => createSkill(name),
     }),
     createMentionExtension({
       char: '*',
       extensionName: 'errorTypeMention',
       className: 'mention-error-type',
       searchFn: searchErrorTypes,
+      createFn: async (name: string) => createErrorType(name),
     }),
     createMentionExtension({
       char: '+',

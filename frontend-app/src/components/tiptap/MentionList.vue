@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 
 const props = defineProps<{
-  items: { id: number; name: string; subject_id?: number }[]
+  items: { id: number; name: string; subject_id?: number; _isCreate?: boolean }[]
   command: (item: { id: number; label: string; subjectId?: number }) => void
 }>()
 
@@ -44,11 +44,12 @@ defineExpose({ onKeyDown })
     <div
       v-for="(item, i) in items"
       :key="item.id"
-      :class="['mention-item', { active: i === selectedIndex }]"
+      :class="['mention-item', { active: i === selectedIndex, 'mention-create': item._isCreate }]"
       @click="selectItem(i)"
       @mouseenter="selectedIndex = i"
     >
-      {{ item.name }}
+      <template v-if="item._isCreate">➕ 创建 "{{ item.name }}"</template>
+      <template v-else>{{ item.name }}</template>
     </div>
     <div v-if="!items.length" class="mention-empty">无匹配结果</div>
   </div>
@@ -78,6 +79,13 @@ defineExpose({ onKeyDown })
 .mention-item.active {
   background: #6366f1;
   color: #fff;
+}
+
+.mention-create {
+  color: #6366f1;
+  font-style: italic;
+  border-top: 1px dashed #e5e7eb;
+  margin-top: 4px;
 }
 
 .mention-empty {
